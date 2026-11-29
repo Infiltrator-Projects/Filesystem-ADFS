@@ -1,5 +1,7 @@
 # Filesystem-ADFS
 
+> **Provider format boundary.** FileCore new-map standard-directory and big-directory layouts belong to the same ADFS provider. Geometry, map layout and directory mode must be selected from native structures; no separate big-directory provider is required. Old-map ADFS remains outside the current reader scope.
+
 ## 1. Purpose and format scope
 
 Acorn Advanced Disc Filing System (ADFS). This repository is the designated independent implementation home for InfiltratorOS. **Read-only Common V2 provider for FileCore new-map media.**
