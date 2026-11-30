@@ -1,5 +1,7 @@
 # Filesystem-ADFS
 
+[v0.1.1 runtime release](https://github.com/Infiltrator-Projects/Filesystem-ADFS/releases/tag/v0.1.1) is published with the amd64 DEB and native RUN. Published release scope is distinct from subsequent main-branch changes and further qualification.
+
 > **Provider format boundary.** FileCore new-map standard-directory and big-directory layouts belong to the same ADFS provider. Geometry, map layout and directory mode must be selected from native structures; no separate big-directory provider is required. Old-map ADFS remains outside the current reader scope.
 
 ## 1. Purpose and format scope
@@ -36,4 +38,4 @@ The generic AMD64 DEB installs `/System/Filesystems/ADFS.so` and `/System/Resour
 - [Project philosophy](docs/PHILOSOPHY.md)
 - [Common ABI](https://github.com/Infiltrator-Projects/Libraries)
 
-Preserve inherited notices and licences on source extraction; new project-authored code uses GPL-3.0-or-later. Installation remains pending. Central code or test results are not evidence of an independent provider.
+Preserve inherited notices and licences on source extraction; new project-authored code uses GPL-3.0-or-later. Runtime publication is recorded above; broader media support remains pending. Central code or test results are not evidence of an independent provider.
