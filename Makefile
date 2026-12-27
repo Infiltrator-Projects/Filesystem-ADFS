@@ -1,32 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 CC ?= cc
+MODULE_FLAGS = -ffreestanding -fno-builtin -fno-stack-protector -fno-tree-loop-distribute-patterns -mno-red-zone -mgeneral-regs-only -fcf-protection=none -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -nostdlib -Wl,-Bsymbolic,-z,defs,-z,noexecstack,-z,relro,-z,now,-z,nopack-relative-relocs,-z,max-page-size=4096
+ifneq ($(findstring -fsanitize=,$(CFLAGS)),)
+MODULE_FLAGS = -Wl,-z,defs
+endif
 CFLAGS ?= -O2 -march=x86-64 -mtune=generic
 COMMON_INCLUDE ?= Libraries/include
-OBJCOPY ?= objcopy
 BASE = -std=c11 -Wall -Wextra -Werror -I$(COMMON_INCLUDE)
 SRC = native/filesystems/adfs/adfs.c
-.PHONY: all firmware carrier check clean
+.PHONY: all check clean
 all: build/ADFS.so
 build/ADFS.so: $(SRC) Makefile
 	mkdir -p build
-	$(CC) $(BASE) $(CFLAGS) -fPIC -fvisibility=hidden -shared -Wl,-z,defs -o $@ $<
-firmware: build/firmware/ADFS.so
-build/firmware/ADFS.so: $(SRC) module/firmware/CMakeLists.txt Makefile
-	cmake -S module/firmware -B build/firmware -DCMAKE_C_FLAGS= -DCOMMON_INCLUDE_DIR="$(abspath $(COMMON_INCLUDE))"
-	cmake --build build/firmware
-	test "$$(nm -D --defined-only $@ | awk '{print $$3}')" = infiltrator_filesystem_api_v2
-	test -z "$$(nm -D --undefined-only $@)"
-carrier: all firmware
-	mkdir -p build/carrier
-	$(OBJCOPY) --add-section .infiltrator_boot=build/firmware/ADFS.so --set-section-flags .infiltrator_boot=readonly build/ADFS.so build/carrier/ADFS.so
-	$(OBJCOPY) --dump-section .infiltrator_boot=build/carrier/verify.elf build/carrier/ADFS.so build/carrier/verify-carrier.elf
-	cmp build/firmware/ADFS.so build/carrier/verify.elf
-	rm build/carrier/verify.elf build/carrier/verify-carrier.elf
+	$(CC) $(BASE) $(CFLAGS) -fPIC -fvisibility=hidden -shared $(MODULE_FLAGS) -o $@ $<
+ifeq ($(findstring -fsanitize=,$(CFLAGS)),)
+	bash tests/check-single-driver.sh $@
+endif
 build/test_adfs: tests/test_adfs.c Makefile
 	mkdir -p build
 	$(CC) $(BASE) $(CFLAGS) -o $@ $< -ldl
-check: carrier build/test_adfs
-	build/test_adfs ./build/carrier/ADFS.so
-	build/test_adfs ./build/firmware/ADFS.so
+check: all build/test_adfs
+	build/test_adfs ./build/ADFS.so
 clean:
 	rm -rf build
