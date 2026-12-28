@@ -1,9 +1,5 @@
-# ADFS development qualification
+# ADFS Common V2 migration
 
-Native FileCore new-map reader with bounded allocation fragments and free chains, zone and directory checksums, E/F and E+/F+ directories, shared fragments, nested files and measured free space. The checksummed map supplies disc identity and root length.
+Version 0.2 adds offline FileCore big-directory formatting on 16 KiB aligned volumes from 16 MiB to 2 GiB. This profile uses 1 KiB sectors, 15-bit IDs and 16 KiB allocation groups. It supports 32 regular files with 1–27 byte ASCII names in a single 2 KiB root directory. Updates preserve both allocated generations until the replacement directory is durable. Explicit recovery reconciles the secondary map and reclaims unreferenced groups using the checked primary map and directory. A damaged primary checksum blocks mutation.
 
-[Passing hosted, freestanding and sanitizer CI](https://github.com/Infiltrator-Projects/Filesystem-ADFS/actions/runs/45972969338) at `e2d325572dcbfcc53d7046fb4f0c56cd3d92a80b`.
-
-Constructed fixtures and independently sourced physical Acorn E, E+, F and F+ images pass through both builds with 512/4096-byte host sectors; whole-image hashes remain unchanged. Old maps, non-ASCII names, independent payload oracle comparison and signed boot remain unqualified.
-
-The read-only DEB and native RUN first shipped in v0.1.0. File extent and allocation queries are exercised on four physical Acorn images. Mutation, formatting, repair and relocation remain open. The BOOT development matrix separately tests its embedded firmware carrier and namespace reads; matrix inclusion alone is not a successful run or signed firmware boot evidence.
+Tests cover 512 and 4096 byte host transfers, five failed flushes on each relocation policy, interrupted renames, read-only remount, free-chain terminators, truncation and duplicate-map damage. The separate media job tests the packaged module with the Defragmenter. Old maps, arbitrary shared-fragment updates, torn directory sectors, original RISC OS write interchange and physical boot remain unverified.
