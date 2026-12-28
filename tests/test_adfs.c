@@ -174,10 +174,10 @@ int main(int argc,char**argv)
     IfsFsModuleApiEntryV2 entry_;*(void**)(&entry_)=dlsym(lib,IFS_FS_COMMON_EXPORT_V2);assert(entry_);
     const IfsFsModuleApiV2*api=entry_();assert(ifs_fs_api_v2_valid(api,"adfs"));
     const IfsFsCoreOpsV2*core=(const void*)ifs_fs_group_v2(api,IFS_FS_GROUP_CORE);
-    const IfsFsVolumeOpsV2*vol=(const void*)ifs_fs_group_v2(api,IFS_FS_GROUP_VOLUME);assert(core&&vol&&!core->write);
+    const IfsFsVolumeOpsV2*vol=(const void*)ifs_fs_group_v2(api,IFS_FS_GROUP_VOLUME);assert(core&&vol&&core->write&&core->create&&vol->format&&vol->check);
     allocation=(const void *)ifs_fs_group_v2(api,IFS_FS_GROUP_ALLOCATION);
     defrag=(const void *)ifs_fs_group_v2(api,IFS_FS_GROUP_DEFRAG);
-    assert(allocation && defrag && defrag->header.capabilities==IFS_FS_DEFRAG_MAP);
+    assert(allocation && defrag && defrag->header.capabilities==IFS_FS_DEFRAG_ALL);
     if(argc==4){int rc=real_test(core,argv[2],(unsigned)strtoul(argv[3],NULL,10));dlclose(lib);return rc;}
     for(big=0;big<2;++big)for(sector=512;sector<=4096;sector*=8){
         fixture();IfsFsHostRuntimeV2 h={.abi_version=2,.structure_bytes=sizeof h,.capabilities=IFS_FS_HOST_READ_ONLY,
@@ -199,6 +199,7 @@ int main(int argc,char**argv)
         assert(defrag->map(v,"/dir",0,extent,1,&got)==IFS_FS_UNSUPPORTED && got==0);
         assert(defrag->map(v,"/proof.bin",UINT64_MAX,extent,1,&got)==IFS_FS_END && got==0);
         char name[256];IfsFsEntryV2 e={.structure_bytes=sizeof e,.name=name,.name_capacity=sizeof name};
+        assert(core->write(v,"/proof.bin",0,"X",1)==IFS_FS_ACCESS);
         assert(core->directory_entry(v,"/",0,&e)==0&&!strcmp(name,"PROOF.BIN"));
         assert(core->directory_entry(v,"/",1,&e)==0&&!strcmp(name,"DIR"));
         assert(core->directory_entry(v,"/",2,&e)==IFS_FS_END);
