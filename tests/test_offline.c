@@ -119,7 +119,9 @@ int main(int argc,char **argv)
             CHECK(d->verify(mount,plan)==IFS_FS_INVALID);
             CHECK(!core->unmount(mount));
             CHECK(!core->mount(&h,&mount,&info));
-            CHECK(!d->recover(mount,0,&count));
+            int recovery=d->recover(mount,0,&count);
+            if(recovery)fprintf(stderr,"policy=%u flush=%u rc=%d\n",policy,fault,recovery);
+            CHECK(!recovery);
             if(fault>=2&&fault<=4)CHECK(count==1);
             if(fault==1||fault>=5)CHECK(count==0);
             repairs+=(unsigned)count;

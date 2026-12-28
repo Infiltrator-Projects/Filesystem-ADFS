@@ -66,7 +66,12 @@ static void encode_zone(const State *s,unsigned z,uint8_t *p)
     for(unsigned b=base(z);b<end;){
         unsigned id=s->owner[b],next=b+1;
         while(next<end&&s->owner[next]==id)next++;
-        if(!id){p16(p+link,(at-link)*8);link=at;}
+        if(!id){
+            /* When a free run is exactly one group the terminator is
+             * bit 15 of this word, immediately above the link field. */
+            p16(p+link,(le16(p+link)&0x8000u)|((at-link)*8));
+            link=at;
+        }
         else p16(p+at,id);
         at+=(next-b)*2;p[at-1]|=128;b=next;
     }
