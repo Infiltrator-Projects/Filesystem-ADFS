@@ -12,7 +12,7 @@ BASE = -std=c11 -Wall -Wextra -Werror -I$(COMMON_INCLUDE)
 SRC = native/filesystems/adfs/adfs.c
 .PHONY: all check clean
 all: build/ADFS.so
-build/ADFS.so: $(SRC) Makefile $(BYTE_OBJECT)
+build/ADFS.so: $(SRC) $(wildcard native/filesystems/adfs/*.h) Makefile $(BYTE_OBJECT)
 	mkdir -p build
 	$(CC) $(BASE) $(CFLAGS) -fPIC -fvisibility=hidden -shared $(MODULE_FLAGS) -o $@ $< $(BYTE_OBJECT)
 ifeq ($(findstring -fsanitize=,$(CFLAGS)),)
