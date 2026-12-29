@@ -6,7 +6,7 @@
  * No Linux VFS or external filesystem services. Old maps are not guessed.
  */
 #include <infiltratr/filesystem_module_v2.h>
-#include <infiltratr/filesystem_partition_provider_v2.h>
+#include "filesystem_partition_provider_v2.h"
 #include <stdint.h>
 #include <stddef.h>
 #include <stdatomic.h>
