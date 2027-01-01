@@ -71,7 +71,7 @@ jobs:
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           dpkg-deb -x "dist/filesystem-adfs_$(cat VERSION)_amd64.deb" "$work"
-          export IFS_TEST_MODULE_PARENT="$work/System"
+          export IFS_TEST_MODULE_PARENT="$work/System/Libraries"
           module="$IFS_TEST_MODULE_PARENT/Filesystems/ADFS.so"
           cmp build/ADFS.so "$module"
           bash tests/check-single-driver.sh "$module"
@@ -152,8 +152,8 @@ jobs:
           chmod +x "$run"
           "$run" --profile aggressive --system-package-mode --build-only --output "$work/native"
           deb="filesystem-adfs_${version}_amd64.deb"
-          pdf="System/Resources/Documentation/Filesystem-ADFS.pdf"
-          so="System/Filesystems/ADFS.so"
+          pdf="System/Resources/Manuals/Filesystems/ADFS.pdf"
+          so="System/Libraries/Filesystems/ADFS.so"
           for package in "dist/$deb" "$work/native/$deb"; do
             test "$(dpkg-deb -f "$package" Package)" = 'filesystem-adfs'
             test "$(dpkg-deb -f "$package" Version)" = "$version"

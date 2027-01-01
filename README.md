@@ -60,7 +60,7 @@ Tests cover 512 and 4096 byte host transfers, five failed flushes on each reloca
 
 ## 5. Build, installation and release
 
-The generic AMD64 DEB installs `/System/Filesystems/ADFS.so` and `/System/Resources/Documentation/Filesystem-ADFS.pdf`. The native RUN rebuilds from pinned source. `make check` tests the hosted carrier and freestanding image.
+The generic AMD64 DEB installs `/System/Libraries/Filesystems/ADFS.so` and `/System/Resources/Manuals/Filesystems/ADFS.pdf`. The native RUN rebuilds from pinned source. `make check` tests the hosted carrier and freestanding image.
 
 ## 6. Qualification and limitations
 
