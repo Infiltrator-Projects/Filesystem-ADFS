@@ -502,14 +502,40 @@ static const IfsFsDefragOpsV2 defrag_ops={
     .recover=recover_volume,.release_plan=file_release};
 WRAP(query,(void*p,IfsFsVolumeInfoV2*o),query_impl(p,o))
 WRAP(label_path,(void*p,char*s,uint32_t c,uint32_t*n),label_impl(p,s,c,n))
-static const IfsFsCoreOpsV2 core={.header={2,sizeof(core),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_ALL},
- .create=create_file,.rename=rename_file,.remove=remove_file,.write=write_file,.truncate=truncate_file,
- .probe=probe,.mount=mount,.unmount=unmount,.stat=stat_path,.directory_entry=list_path,.read=read_path};
+#include "filesystem_identity_v2.h"
+
+/* FileCore has no universal magic. Correlate the disc record fields at the
+ * boot and single-zone locations. */
+static int identify_format_v2(const IfsFsHostRuntimeV2 *h)
+{
+    for (unsigned i = 0; i < 2; ++i) {
+        uint8_t b[60];
+        int rc = ifs_id_read(h, i ? 4u : 3520u, b, sizeof b);
+        if (rc == IFS_FS_NOT_FOUND) continue;
+        if (rc) return rc;
+        const unsigned zones = b[9] + 256u*b[42];
+        if (b[0] < 8u || b[0] > 10u || b[4] < b[0]+3u || b[4] > 19u ||
+            b[5] > 30u || !zones || (i && zones != 1u)) continue;
+        const unsigned spare = ifs_id_le16(b+10);
+        if (spare >= 32u && spare < (8u << b[0]) &&
+            (ifs_id_le32(b+16) || ifs_id_le32(b+36))) return IFS_FS_OK;
+    }
+    return IFS_FS_NOT_FOUND;
+}
+
+static const IfsFsIdentityCoreV2 core={
+    {
+        .header={2,sizeof(core),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_ALL},
+         .create=create_file,.rename=rename_file,.remove=remove_file,.write=write_file,.truncate=truncate_file,
+         .probe=probe,.mount=mount,.unmount=unmount,.stat=stat_path,.directory_entry=list_path,.read=read_path
+    },
+    IFS_FS_IDENTITY_TAG_V2, identify_format_v2
+};
 static const IfsFsVolumeOpsV2 volume={.header={2,sizeof(volume),IFS_FS_GROUP_VOLUME,0,IFS_FS_VOLUME_QUERY|IFS_FS_VOLUME_LABEL_GET|IFS_FS_VOLUME_FORMAT|IFS_FS_VOLUME_CHECK|IFS_FS_VOLUME_REPAIR|IFS_FS_VOLUME_SYNC},
  .format=format_volume,.check=check_volume,.sync=sync_volume,.repair=recover_volume,
  .query=query,.label=label_path};
 static const IfsFsGroupHeaderV2*group(uint32_t id,uint32_t lo,uint32_t hi)
-{if(lo>2||hi<2)return NULL;if(id==IFS_FS_GROUP_CORE)return &core.header;if(id==IFS_FS_GROUP_VOLUME)return &volume.header;
+{if(lo>2||hi<2)return NULL;if(id==IFS_FS_GROUP_CORE)return &core.base.header;if(id==IFS_FS_GROUP_VOLUME)return &volume.header;
  if(id==IFS_FS_GROUP_FORMAT_PROFILE)return &format_ops.header;
  if(id==IFS_FS_GROUP_ALLOCATION)return &allocation_ops.header;
  if(id==IFS_FS_GROUP_DEFRAG)return &defrag_ops.header;
