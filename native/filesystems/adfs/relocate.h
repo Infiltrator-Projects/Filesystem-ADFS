@@ -7,9 +7,17 @@ static int plan_impl(void *p,const char *path,uint32_t policy,void **out)
     if(!out)return IFS_FS_INVALID;
     *out=NULL;
     if(!path||path[0]!='/'||(policy&&policy!=10))return IFS_FS_INVALID;
-    Volume *v=mounted(p);int rc=writable(v);if(rc)return rc;
-    if(token==UINTPTR_MAX)return IFS_FS_BUSY;
-    State *s=clone_state(v);if(!s)return IFS_FS_NO_MEMORY;
+    Volume *v=mounted(p);if(!v)return IFS_FS_INVALID;
+    if(v->dirty||v->plan||token==UINTPTR_MAX)return IFS_FS_BUSY;
+    /* Reader mounts have no writer state. Inspect the native profile
+     * in an independent snapshot and refuse pending recovery. */
+    int rc=0;
+    State *s=v->state?clone_state(v):reserve(v,sizeof(*s));
+    if(!s)return IFS_FS_NO_MEMORY;
+    if(!v->state){
+        int pending=0;rc=inspect(v,s,&pending);
+        if(rc||pending){release(v,s);return rc?rc:IFS_FS_BUSY;}
+    }
     Plan *q=reserve(v,sizeof(*q));if(!q){release(v,s);return IFS_FS_NO_MEMORY;}
     zero(q,sizeof(*q));
     unsigned len=0;
@@ -38,6 +46,7 @@ static int run_plan(void *p,void *identity,uint64_t *moved)
     Volume *v=mounted(p);if(!v||!v->plan)return IFS_FS_INVALID;
     Plan *q=v->plan;
     if(q->id!=(uintptr_t)identity)return IFS_FS_INVALID;
+    if((v->host.capabilities&IFS_FS_HOST_READ_ONLY)||!v->state)return IFS_FS_ACCESS;
     if(v->dirty||(!moved&&q->done!=q->n))return IFS_FS_BUSY;
     State *s=v->state;
     if(!moved){
